@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Админка rentday.uz</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{--bg:#eef2f1;--panel:#fff;--ink:#16242b;--mute:#5d6f75;--line:#d5dfde;--acc:#0e7490;--gold:#d8a23c;--busy:#b84a3c;--free:#17805a}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1a1f;--panel:#13262d;--ink:#e8f0ef;--mute:#8fa5aa;--line:#24393f;--acc:#46c0d8;--busy:#ee8a7c;--free:#5fd3a0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#0b3a4a;color:#fff;padding:14px 18px;border-bottom:4px solid var(--gold)}
+header .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+h1{font-size:19px;margin:0}
+button{font:inherit;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;background:var(--acc);color:#fff}
+button.sec{background:#ffffff26}button.ghost{background:none;border:1px solid var(--line);color:var(--ink)}button.del{background:none;color:var(--busy);padding:6px 10px}
+#st{margin-top:8px;font-size:14px;color:#ffffffcc}
+#st.dirty{color:#ffd98a;font-weight:600}
+.help{max-width:1100px;margin:12px auto 0;padding:0 14px;color:var(--mute);font-size:14px}
+main{display:grid;grid-template-columns:270px 1fr;gap:14px;padding:14px;max-width:1100px;margin:0 auto}
+.list{display:flex;flex-direction:column;gap:8px}
+.it{text-align:left;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:10px 12px}
+.it.on{border-color:var(--gold);box-shadow:0 0 0 1.5px var(--gold)}
+.it small{display:block;color:var(--mute)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:3px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+textarea{min-height:90px;resize:vertical}
+h2{font-size:16px;margin:18px 0 8px}
+.bk{display:grid;grid-template-columns:1fr 1fr 1.4fr auto;gap:8px;align-items:end;margin-bottom:8px}
+.err{color:var(--busy);font-size:13px;margin:2px 0 8px}
+.cals{display:flex;flex-wrap:wrap;gap:18px}.cal{width:230px}
+.g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:12px}.g i{font-style:normal;color:var(--mute)}
+.g span{padding:4px 0;border-radius:5px}.g .f{background:color-mix(in srgb,var(--free) 18%,transparent)}.g .b{background:color-mix(in srgb,var(--busy) 35%,transparent);text-decoration:line-through}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+@media(max-width:780px){main{grid-template-columns:1fr}.bk{grid-template-columns:1fr 1fr}.bk .note{grid-column:1/-1}}
+#login[hidden]{display:none}
+#login{position:fixed;inset:0;background:var(--bg);z-index:10;display:grid;place-items:center;padding:16px}
+#login .card{width:100%;max-width:420px}
+#login h2{margin-top:0}#login input{margin-bottom:10px}
+.small{font-size:13px;color:var(--mute)}
+.ok{color:var(--free)}
+</style>
+</head>
+<body>
+<div id="login"><div class="card">
+<h2>Вход в админку rentday.uz</h2>
+<label>Ключ доступа (GitHub token)<input id="tok" type="password" autocomplete="current-password" placeholder="github_pat_..."></label>
+<div class="err" id="lerr"></div>
+<button id="lgo" style="width:100%">Войти</button>
+<p class="small">Ключ хранится только в этом браузере. Получить его: GitHub → Settings → Developer settings → Fine-grained tokens, доступ к одному репозиторию, право Contents: Read and write.</p>
+</div></div>
+<header>
+  <div class="row">
+    <h1>Админка rentday.uz</h1>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <button id="pub">Опубликовать на сайт</button>
+      <button class="sec" id="dl">Скачать data.js</button>
+      <button class="sec" id="out">Выйти</button>
+      <button class="sec" id="imp">Загрузить data.js</button>
+      <input type="file" id="file" accept=".js,.json" hidden>
+    </div>
+  </div>
+  <div id="st"></div>
+</header>
+<p class="help">Измените цены, брони или описание и нажмите «Опубликовать на сайт». Сайт обновится сам через 1-2 минуты.</p>
+<main>
+  <div>
+    <div class="list" id="list"></div>
+    <div class="tools"><button class="ghost" id="add">+ Добавить квартиру</button></div>
+  </div>
+  <div class="card" id="ed"></div>
+</main>
+<script>
+const KEY='rentday_admin_v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+let D=null,sel=null,dirty=false,MSG='';
+D={phone:'998944723333',apts:[]};
+const AM=[['wifi','Wi-Fi'],['ac','Кондиционер'],['kitchen','Кухня'],['washer','Стиральная машина'],['parking','Парковка']];
+function norm(){D.apts.forEach(a=>{a.am=a.am||AM.map(x=>x[0]);a.cin=a.cin||'14:00';a.cout=a.cout||'12:00';a.en=a.en||{}})}
+norm();
+sel=D.apts.length?D.apts[0].id:null;
+const iso=d=>d.toISOString().slice(0,10);
+const addDays=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return iso(d)};
+const busy=(a,s)=>a.booked.some(r=>r[0]&&r[1]&&s>=r[0]&&s<=r[1]);
+function banner(){const e=$('st');e.className=dirty?'dirty':'';e.textContent=dirty?'Есть неопубликованные изменения. Нажмите «Опубликовать на сайт».':(MSG||'Изменений нет.')}
+function save(){dirty=true;banner()}
+const cur=()=>D.apts.find(a=>a.id===sel);
+function list(){
+  $('list').innerHTML=D.apts.map(a=>`<button class="it ${a.id===sel?'on':''}" onclick="pick(${a.id})">${esc(a.name)}<small>${esc(a.city)} · ${a.price} ${a.cur==='USD'?'$':'сум'}</small></button>`).join('')
+}
+function pick(id){sel=id;list();edit()}
+function set(k,v,num){const a=cur();a[k]=num?Number(v):v;save();list()}
+function bk(i,j,v){const a=cur();const r=a.booked[i];
+  if(j===0)r[0]=v; else if(j===1)r[1]=v?addDays(v,-1):''; else r[2]=v;
+  save();edit()}
+function addBk(){cur().booked.push(['','','']);save();edit()}
+function delBk(i){cur().booked.splice(i,1);save();edit()}
+function cal(a,off){
+  const t=new Date(),f=new Date(t.getFullYear(),t.getMonth()+off,1),n=new Date(f.getFullYear(),f.getMonth()+1,0).getDate(),p=(f.getDay()+6)%7;
+  let h=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=>`<i>${d}</i>`).join('')+'<span></span>'.repeat(p);
+  for(let d=1;d<=n;d++){const s=`${f.getFullYear()}-${String(f.getMonth()+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;h+=`<span class="${busy(a,s)?'b':'f'}">${d}</span>`}
+  return `<div class="cal"><b>${f.toLocaleDateString('ru-RU',{month:'long',year:'numeric'})}</b><div class="g">${h}</div></div>`}
+function edit(){
+  const a=cur(),el=$('ed');
+  if(!a){el.innerHTML='<p>Квартир нет. Добавьте новую слева.</p>';return}
+  const rows=a.booked.map((r,i)=>{
+    const bad=r[0]&&r[1]&&r[1]<r[0]?'<div class="err">Выезд должен быть позже заезда.</div>':'';
+    return `<div class="bk"><label>Заезд<input type="date" value="${esc(r[0])}" onchange="bk(${i},0,this.value)"></label>
+    <label>Выезд<input type="date" value="${r[1]?addDays(r[1],1):''}" onchange="bk(${i},1,this.value)"></label>
+    <label class="note">Заметка (Airbnb, Booking, прямая)<input value="${esc(r[2])}" onchange="bk(${i},2,this.value)"></label>
+    <button class="del" onclick="delBk(${i})">Удалить</button></div>${bad}`}).join('');
+  el.innerHTML=`<div class="grid">
+   <label>Название<input value="${esc(a.name)}" oninput="set('name',this.value)"></label>
+   <label>Город<select onchange="set('city',this.value)"><option ${a.city==='Самарканд'?'selected':''}>Самарканд</option><option ${a.city==='Ташкент'?'selected':''}>Ташкент</option></select></label>
+   <label>Район<input value="${esc(a.district)}" oninput="set('district',this.value)"></label>
+   <label>Цена за ночь<input type="number" min="0" value="${a.price}" oninput="set('price',this.value,1)"></label>
+   <label>Валюта<select onchange="set('cur',this.value)"><option value="USD" ${a.cur==='USD'?'selected':''}>Доллары ($)</option><option value="UZS" ${a.cur!=='USD'?'selected':''}>Сумы</option></select></label>
+   <label>Гостей до<input type="number" min="1" value="${a.guests}" oninput="set('guests',this.value,1)"></label>
+   <label>Комнаты<input value="${esc(a.rooms)}" oninput="set('rooms',this.value)"></label>
+   <label>Заезд с<input value="${esc(a.cin)}" oninput="set('cin',this.value)"></label>
+   <label>Выезд до<input value="${esc(a.cout)}" oninput="set('cout',this.value)"></label>
+  </div>
+  <h2>Описание</h2><textarea oninput="set('desc',this.value)">${esc(a.desc)}</textarea>
+  <h2>Удобства</h2><div class="grid">${AM.map(([k,n])=>`<label style="flex-direction:row;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" style="width:auto" ${a.am.includes(k)?'checked':''} onchange="tg('${k}',this.checked)">${n}</label>`).join('')}</div>
+  <h2>English</h2><div class="grid"><label>District<input value="${esc(a.en.district)}" oninput="seten('district',this.value)"></label><label>Rooms<input value="${esc(a.en.rooms)}" oninput="seten('rooms',this.value)"></label></div><label style="margin-top:10px">Description<textarea oninput="seten('desc',this.value)">${esc(a.en.desc)}</textarea></label>
+  <h2>Занятые даты</h2>${rows||'<p style="color:var(--mute)">Броней нет, квартира свободна.</p>'}
+  <div class="tools"><button onclick="addBk()">+ Добавить бронь</button><button class="ghost" onclick="clean()">Удалить прошедшие брони</button></div>
+  <h2>Как это увидят гости</h2><div class="cals">${cal(a,0)}${cal(a,1)}${cal(a,2)}</div>
+  <div class="tools"><button class="ghost" onclick="del()">Удалить эту квартиру</button></div>`}
+function seten(k,v){cur().en[k]=v;save()}
+function tg(k,on){const a=cur();a.am=a.am.filter(z=>z!==k);if(on)a.am.push(k);a.am=AM.map(z=>z[0]).filter(z=>a.am.includes(z));save()}
+function clean(){const t=iso(new Date());cur().booked=cur().booked.filter(r=>r[1]>=t);save();edit()}
+function del(){if(confirm('Удалить квартиру «'+cur().name+'» с сайта? Фото в файле сайта останутся.')){D.apts=D.apts.filter(a=>a.id!==sel);sel=D.apts.length?D.apts[0].id:null;save();list();edit()}}
+$('add').onclick=()=>{const id=Math.max(0,...D.apts.map(a=>a.id))+1;D.apts.push({id,city:'Самарканд',name:'Новая квартира',district:'',price:30,cur:'USD',guests:2,rooms:'',x:300,y:220,desc:'',booked:[],am:AM.map(x=>x[0]),cin:'14:00',cout:'12:00',en:{}});sel=id;save();list();edit()};
+$('dl').onclick=()=>{const t='window.SITE_DATA='+JSON.stringify(D,null,1)+';\n',a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/javascript'}));a.download='data.js';document.body.appendChild(a);a.click();a.remove();dirty=false;banner()};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const t=r.result.replace(/^\s*window\.SITE_DATA\s*=\s*/,'').replace(/;\s*$/,'');const x=JSON.parse(t);if(!x.apts)throw 0;D=x;norm();sel=D.apts.length?D.apts[0].id:null;save();dirty=false;banner();list();edit()}catch(err){alert('Не удалось прочитать файл. Выберите data.js, скачанный из этой админки.')}};r.readAsText(f);e.target.value=''};
+banner();list();edit();
+const REPO='iamkhasanovbek/Rent-Day--for-appartments',BR='main',API='https://api.github.com/repos/'+REPO+'/contents/data.js';
+let SHA=null;
+const TK='rentday_gh_token';
+const gtok=()=>{try{return localStorage.getItem(TK)||''}catch(e){return ''}};
+const hdr=t=>({'Authorization':'Bearer '+t,'Accept':'application/vnd.github+json'});
+function b64d(b){const bin=atob(b.replace(/\s/g,''));return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))}
+function b64e(t){const u=new TextEncoder().encode(t);let b='';u.forEach(c=>b+=String.fromCharCode(c));return btoa(b)}
+async function load(t){
+  const r=await fetch(API+'?ref='+BR+'&t='+Date.now(),{headers:hdr(t)});
+  if(r.status===401||r.status===403)throw new Error('Ключ не подходит или нет прав. Проверьте токен.');
+  if(!r.ok)throw new Error('Не удалось загрузить данные (код '+r.status+').');
+  const j=await r.json();SHA=j.sha;
+  const txt=b64d(j.content).replace(/^\s*window\.SITE_DATA\s*=\s*/,'').replace(/;\s*$/,'');
+  const x=JSON.parse(txt);if(!x.apts)throw new Error('Файл data.js повреждён.');
+  D=x;norm();sel=D.apts.length?D.apts[0].id:null;dirty=false;MSG='Данные загружены с сайта.';banner();list();edit();
+}
+async function enter(t){
+  $('lerr').textContent='';$('lgo').disabled=true;$('lgo').textContent='Проверяю...';
+  try{await load(t);try{localStorage.setItem(TK,t)}catch(e){}$('login').hidden=true}
+  catch(e){$('lerr').textContent=e.message||String(e);$('login').hidden=false}
+  $('lgo').disabled=false;$('lgo').textContent='Войти';
+}
+$('lgo').onclick=()=>{const t=$('tok').value.trim();if(t)enter(t)};
+$('tok').onkeydown=e=>{if(e.key==='Enter')$('lgo').click()};
+$('out').onclick=()=>{try{localStorage.removeItem(TK)}catch(e){}location.reload()};
+$('pub').onclick=async()=>{
+  const t=gtok();if(!t){$('login').hidden=false;return}
+  const b=$('pub');b.disabled=true;b.textContent='Публикую...';
+  try{
+    const body={message:'Админка: обновление данных '+new Date().toISOString().slice(0,16).replace('T',' '),content:b64e('window.SITE_DATA='+JSON.stringify(D,null,1)+';\n'),sha:SHA,branch:BR};
+    const r=await fetch(API,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},hdr(t)),body:JSON.stringify(body)});
+    if(r.status===409||r.status===422)throw new Error('Данные на сайте изменились. Обновите страницу и повторите.');
+    if(!r.ok)throw new Error('Не удалось сохранить (код '+r.status+').');
+    const j=await r.json();SHA=j.content.sha;dirty=false;MSG='Опубликовано. Сайт обновится через 1-2 минуты.';banner();
+  }catch(e){alert(e.message||e)}
+  b.disabled=false;b.textContent='Опубликовать на сайт';
+};
+{const t=gtok();if(t){$('tok').value=t;enter(t)}else $('login').hidden=false}
+</script>
+</body>
+</html>
