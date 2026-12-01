@@ -42,6 +42,19 @@ h2{font-size:16px;margin:18px 0 8px}
 #login h2{margin-top:0}#login input{margin-bottom:10px}
 .small{font-size:13px;color:var(--mute)}
 .ok{color:var(--free)}
+.ov{max-width:1100px;margin:14px auto 0;padding:0 14px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.k{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.k b{display:block;font-size:24px;line-height:1.2}.k span{color:var(--mute);font-size:13px}
+.tl{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;overflow-x:auto}
+.tl h3{margin:0 0 8px;font-size:15px}
+.tl table{border-collapse:separate;border-spacing:2px;font-size:11px;min-width:760px;width:100%}
+.tl th{font-weight:400;color:var(--mute);text-align:center}.tl th.wk{color:var(--gold)}
+.tl td.n{white-space:nowrap;text-align:left;padding-right:10px;font-size:13px;cursor:pointer}
+.tl td.c{height:20px;border-radius:4px;background:color-mix(in srgb,var(--free) 22%,transparent)}
+.tl td.c.b{background:color-mix(in srgb,var(--busy) 55%,transparent)}
+.tl td.c.t{outline:2px solid var(--gold)}
+.lg{display:flex;gap:14px;margin-top:8px;font-size:12px;color:var(--mute)}.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
 </style>
 </head>
 <body>
@@ -66,6 +79,7 @@ h2{font-size:16px;margin:18px 0 8px}
   <div id="st"></div>
 </header>
 <p class="help">Измените цены, брони или описание и нажмите «Опубликовать на сайт». Сайт обновится сам через 1-2 минуты.</p>
+<section class="ov" id="ov"></section>
 <main>
   <div>
     <div class="list" id="list"></div>
@@ -86,11 +100,31 @@ sel=D.apts.length?D.apts[0].id:null;
 const iso=d=>d.toISOString().slice(0,10);
 const addDays=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return iso(d)};
 const busy=(a,s)=>a.booked.some(r=>r[0]&&r[1]&&s>=r[0]&&s<=r[1]);
-function banner(){const e=$('st');e.className=dirty?'dirty':'';e.textContent=dirty?'Есть неопубликованные изменения. Нажмите «Опубликовать на сайт».':(MSG||'Изменений нет.')}
+function banner(){ov();const e=$('st');e.className=dirty?'dirty':'';e.textContent=dirty?'Есть неопубликованные изменения. Нажмите «Опубликовать на сайт».':(MSG||'Изменений нет.')}
 function save(){dirty=true;banner()}
 const cur=()=>D.apts.find(a=>a.id===sel);
 function list(){
   $('list').innerHTML=D.apts.map(a=>`<button class="it ${a.id===sel?'on':''}" onclick="pick(${a.id})">${esc(a.name)}<small>${esc(a.city)} · ${a.price} ${a.cur==='USD'?'$':'сум'}</small></button>`).join('')
+}
+const ld=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function ov(){
+  const el=$('ov');if(!el)return;
+  const t=ld(new Date()),N=30,days=[];for(let i=0;i<N;i++)days.push(addDays(t,i));
+  const apts=D.apts;let busyNow=0,nights=0,inc={};let next=null;
+  apts.forEach(a=>{if(busy(a,t))busyNow++;let n=0;days.forEach(d=>{if(busy(a,d))n++});nights+=n;inc[a.cur]=(inc[a.cur]||0)+n*a.price;
+    a.booked.forEach(r=>{if(r[0]&&r[0]>t&&(!next||r[0]<next.d))next={d:r[0],n:a.name}})});
+  const cap=apts.length*N,occ=cap?Math.round(nights/cap*100):0;
+  const money=Object.keys(inc).map(c=>Math.round(inc[c]).toLocaleString('ru-RU')+(c==='USD'?' $':' сум')).join(' + ')||'0';
+  const wd=['вс','пн','вт','ср','чт','пт','сб'];
+  const head=days.map((d,i)=>{const x=new Date(d+'T12:00'),w=x.getDay();return `<th class="${w===0||w===6?'wk':''}">${x.getDate()}<br>${wd[w]}</th>`}).join('');
+  const rows=apts.map(a=>`<tr><td class="n" onclick="pick(${a.id})">${esc(a.name.length>26?a.name.slice(0,25)+'…':a.name)}</td>${days.map((d,i)=>`<td class="c ${busy(a,d)?'b':''} ${i===0?'t':''}" title="${esc(a.name)}, ${d}: ${busy(a,d)?'занято':'свободно'}"></td>`).join('')}</tr>`).join('');
+  el.innerHTML=`<div class="kp">
+  <div class="k"><b>${busyNow} из ${apts.length}</b><span>заняты сегодня</span></div>
+  <div class="k"><b>${occ}%</b><span>загрузка на 30 дней (${nights} ночей)</span></div>
+  <div class="k"><b>${money}</b><span>ожидаемый доход за 30 дней</span></div>
+  <div class="k"><b>${next?esc(next.d.split('-').reverse().join('.')):'нет'}</b><span>${next?'ближайший заезд: '+esc(next.n):'ближайших заездов нет'}</span></div></div>
+  <div class="tl"><h3>Занятость на 30 дней</h3><table><tr><th></th>${head}</tr>${rows}</table>
+  <div class="lg"><span><i style="background:color-mix(in srgb,var(--free) 40%,transparent)"></i>свободно</span><span><i style="background:color-mix(in srgb,var(--busy) 70%,transparent)"></i>занято</span><span>нажмите на название, чтобы открыть квартиру</span></div></div>`;
 }
 function pick(id){sel=id;list();edit()}
 function set(k,v,num){const a=cur();a[k]=num?Number(v):v;save();list()}
