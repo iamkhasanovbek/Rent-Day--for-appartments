@@ -80,6 +80,7 @@ h2{font-size:16px;margin:18px 0 8px}
 </header>
 <p class="help">Измените цены, брони или описание и нажмите «Опубликовать на сайт». Сайт обновится сам через 1-2 минуты.</p>
 <section class="ov" id="ov"></section>
+<div class="ov"><label style="max-width:420px">Telegram-бот (имя без @, например rentday_uz_bot). Пусто: кнопка на сайте скрыта.<input id="bot" placeholder="rentday_uz_bot"></label></div>
 <main>
   <div>
     <div class="list" id="list"></div>
@@ -188,7 +189,7 @@ async function load(t){
   const j=await r.json();SHA=j.sha;
   const txt=b64d(j.content).replace(/^\s*window\.SITE_DATA\s*=\s*/,'').replace(/;\s*$/,'');
   const x=JSON.parse(txt);if(!x.apts)throw new Error('Файл data.js повреждён.');
-  D=x;norm();sel=D.apts.length?D.apts[0].id:null;dirty=false;MSG='Данные загружены с сайта.';banner();list();edit();
+  D=x;norm();sel=D.apts.length?D.apts[0].id:null;dirty=false;MSG='Данные загружены с сайта.';$('bot').value=D.bot||'';banner();list();edit();
 }
 async function enter(t){
   $('lerr').textContent='';$('lgo').disabled=true;$('lgo').textContent='Проверяю...';
@@ -196,6 +197,7 @@ async function enter(t){
   catch(e){$('lerr').textContent=e.message||String(e);$('login').hidden=false}
   $('lgo').disabled=false;$('lgo').textContent='Войти';
 }
+$('bot').oninput=()=>{D.bot=$('bot').value.trim().replace(/^@/,'');save()};
 $('lgo').onclick=()=>{const t=$('tok').value.trim();if(t)enter(t)};
 $('tok').onkeydown=e=>{if(e.key==='Enter')$('lgo').click()};
 $('out').onclick=()=>{try{localStorage.removeItem(TK)}catch(e){}location.reload()};

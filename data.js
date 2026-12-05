@@ -141,5 +141,6 @@ window.SITE_DATA={
     "desc": "A cozy, modern apartment in Samarkand in a convenient area, a great choice for couples, families and travelers exploring this historic city. Easy access to the main attractions, restaurants, cafés, shops and public transport. Comfortable bed and fresh linens, fully equipped kitchen, fast Wi-Fi, air conditioning, clean modern bathroom, washing machine, comfortable living area. Self check-in."
    }
   }
- ]
+ ],
+ "bot": ""
 };
