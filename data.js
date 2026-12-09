@@ -125,7 +125,13 @@ window.SITE_DATA={
    "x": 225,
    "y": 318,
    "desc": "Уютная современная квартира в удобном районе Самарканда, отличный выбор для пар, семей и путешественников. Рядом главные достопримечательности, рестораны, кафе, магазины и общественный транспорт. Удобная кровать и свежое бельё, полностью оборудованная кухня, быстрый Wi-Fi, кондиционер, чистая современная ванная, стиральная машина, удобная гостиная. Самостоятельное заселение.",
-   "booked": [],
+   "booked": [
+    [
+     "",
+     "",
+     ""
+    ]
+   ],
    "am": [
     "wifi",
     "ac",
@@ -140,6 +146,30 @@ window.SITE_DATA={
     "rooms": "2 bedrooms",
     "desc": "A cozy, modern apartment in Samarkand in a convenient area, a great choice for couples, families and travelers exploring this historic city. Easy access to the main attractions, restaurants, cafés, shops and public transport. Comfortable bed and fresh linens, fully equipped kitchen, fast Wi-Fi, air conditioning, clean modern bathroom, washing machine, comfortable living area. Self check-in."
    }
+  },
+  {
+   "id": 10,
+   "city": "Ташкент",
+   "name": "Yunusobad two bedroom appartment",
+   "district": "Yunusobad",
+   "price": 40,
+   "cur": "USD",
+   "guests": 4,
+   "rooms": "2",
+   "x": 300,
+   "y": 220,
+   "desc": "",
+   "booked": [],
+   "am": [
+    "wifi",
+    "ac",
+    "kitchen",
+    "washer",
+    "parking"
+   ],
+   "cin": "14:00",
+   "cout": "12:00",
+   "en": {}
   }
  ],
  "bot": ""
