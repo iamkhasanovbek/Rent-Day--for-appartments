@@ -118,6 +118,23 @@ main{padding-top:78px;gap:20px}
 .ct .cta.alt{color:#fff;border-color:#ffffff88}
 .fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:900;background:#1fa855;color:#fff;border-radius:999px;padding:13px 20px;font-weight:700;text-decoration:none;box-shadow:0 8px 22px #0006;display:flex;gap:8px;align-items:center}
 .cp{text-align:center;color:var(--mute);font-size:13px}
+.leaflet-container{border-radius:18px}
+.leaflet-bar{border:0!important;box-shadow:0 4px 14px #0b3a4a33!important;border-radius:12px!important;overflow:hidden}
+.leaflet-bar a{background:var(--panel)!important;color:var(--ink)!important;border-bottom:1px solid var(--line)!important;width:34px!important;height:34px!important;line-height:34px!important}
+.leaflet-control-attribution{background:color-mix(in srgb,var(--panel) 80%,transparent)!important;color:var(--mute)!important;border-radius:8px 0 0 0;font-size:10px!important}
+.leaflet-control-attribution a{color:var(--mute)!important}
+.lp{position:relative;height:28px!important;line-height:24px!important;padding:0 12px;width:auto!important;min-width:56px;display:inline-block;box-shadow:0 4px 12px #0b3a4a55!important;transition:transform .15s}
+.lp:after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--acc);border-bottom:0}
+.lp.off:after{border-top-color:var(--dim)}.lp.sel:after{border-top-color:var(--gold)}
+.lp:hover{transform:translateY(-2px) scale(1.06)}
+.lp.sel{transform:scale(1.18);box-shadow:0 0 0 6px #d8a23c44,0 6px 16px #0b3a4a66!important}
+.rt.leaflet-tooltip{background:var(--panel);color:var(--ink);border:0;border-radius:14px;padding:0;box-shadow:0 12px 30px #0b3a4a55;overflow:hidden;width:210px;white-space:normal}
+.rt.leaflet-tooltip:before{display:none}
+.rt img{display:block;width:100%;height:112px;object-fit:cover}
+.rt div{padding:10px 12px;font:14px/1.3 Onest,sans-serif}.rt b{display:block;font:400 17px/1.2 "Gilda Display",Georgia,serif;margin-bottom:2px}
+.rt span{color:var(--mute);font-size:13px}.rt .f{color:var(--free);font-weight:700}.rt .o{color:var(--busy);font-weight:700}
+.mlg{background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--ink);padding:8px 12px;border-radius:12px;font:500 12px Onest,sans-serif;box-shadow:0 4px 14px #0b3a4a33;display:flex;gap:12px;backdrop-filter:blur(4px)}
+.mlg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1.5px solid #fff}
 </style>
 <script>document.write('<script src="data.js?t='+Date.now()+'"><\/script>')</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
@@ -218,17 +235,22 @@ function render(){
 const COORD={1:[41.3135,69.2405],6:[39.662038,66.974934],7:[39.64800,66.95028],8:[39.64680,66.95028],9:[39.6560,66.9660]};
 APTS.forEach(a=>{if((a.lat==null||a.lng==null)&&COORD[a.id]){a.lat=COORD[a.id][0];a.lng=COORD[a.id][1]}});
 const CITYVIEW={'Ташкент':[41.3111,69.2797,12],'Самарканд':[39.6542,66.9597,13]};
-let LM=null,LG=null,lastCity=null,lastSel=null;
+let LM=null,LG=null,TLR=null,LEG=null,lastCity=null,lastSel=null;
 function drawMap(items){
  if(typeof L==='undefined')return;
  try{
   $('lmap').style.display='block';$('svg').style.display='none';
   if(!LM){LM=L.map('lmap',{scrollWheelZoom:false});LM.attributionControl.setPrefix(false);
-   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(LM);LG=L.layerGroup().addTo(LM)}
+   const mq=window.matchMedia('(prefers-color-scheme: dark)'),tu=()=>'https://{s}.basemaps.cartocdn.com/'+(mq.matches?'dark_all':'rastertiles/voyager')+'/{z}/{x}/{y}{r}.png';
+   TLR=L.tileLayer(tu(),{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap, © CARTO'}).addTo(LM);LG=L.layerGroup().addTo(LM);
+   if(mq.addEventListener)mq.addEventListener('change',()=>TLR.setUrl(tu()));
+   LEG=L.control({position:'topleft'});LEG.onAdd=()=>L.DomUtil.create('div','mlg');LEG.addTo(LM)}
+  {const x0=X(),c=LEG.getContainer();if(c)c.innerHTML='<span><i style="background:var(--acc)"></i>'+x0.free2+'</span><span><i style="background:var(--dim)"></i>'+x0.busy2+'</span><span><i style="background:var(--gold)"></i>'+(lang==='en'?'Selected':'Выбрано')+'</span>'}
   LM.invalidateSize();LG.clearLayers();const pts=[],x=X();
   items.forEach(({a,ok})=>{if(a.lat==null||a.lng==null)return;
    const k=a.cur==='USD'?(lang==='en'?'$'+a.price:a.price+' $'):Math.round(a.price/1000)+' '+x.pin;
-   const m=L.marker([a.lat,a.lng],{title:a.name,icon:L.divIcon({className:'',html:'<div class="lp'+(ok?'':' off')+(sel===a.id?' sel':'')+'">'+k+'</div>',iconSize:[68,26],iconAnchor:[34,13]})}).addTo(LG);
+   const m=L.marker([a.lat,a.lng],{title:a.name,zIndexOffset:sel===a.id?1000:0,icon:L.divIcon({className:'',html:'<div class="lp'+(ok?'':' off')+(sel===a.id?' sel':'')+'">'+k+'</div>',iconSize:[70,35],iconAnchor:[35,35]})}).addTo(LG);
+   m.bindTooltip(()=>`${cov(a.id)?`<img alt="" src="${cov(a.id)}">`:''}<div><b>${a.name}</b><span>${tr(a,'district')} · ${money(a.price,a)} ${x.night}</span><br><span class="${ok?'f':'o'}">${ok?x.free:x.busy}</span></div>`,{direction:'top',offset:[0,-38],className:'rt',opacity:1});
    m.on('click',()=>{sel=a.id;gi=0;render();$('detail').scrollIntoView({behavior:'smooth',block:'nearest'})});pts.push([a.lat,a.lng])});
   if(city!==lastCity){lastCity=city;const v=CITYVIEW[city];
    if(pts.length>1)LM.fitBounds(pts,{padding:[50,50],maxZoom:15});else if(pts.length)LM.setView(pts[0],15);else LM.setView([v[0],v[1]],v[2])}
