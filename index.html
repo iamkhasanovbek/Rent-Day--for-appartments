@@ -119,6 +119,9 @@ main{padding-top:78px;gap:20px}
 .fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:900;background:#1fa855;color:#fff;border-radius:999px;padding:13px 20px;font-weight:700;text-decoration:none;box-shadow:0 8px 22px #0006;display:flex;gap:8px;align-items:center}
 .cp{text-align:center;color:var(--mute);font-size:13px}
 .leaflet-container{border-radius:18px}
+#lmap .leaflet-tile-pane{filter:saturate(.7) sepia(.18) hue-rotate(150deg) brightness(1.03) contrast(.95)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #lmap .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) saturate(.6) brightness(.85) contrast(.9)}}
+:root[data-theme="dark"] #lmap .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) saturate(.6) brightness(.85) contrast(.9)}
 .leaflet-bar{border:0!important;box-shadow:0 4px 14px #0b3a4a33!important;border-radius:12px!important;overflow:hidden}
 .leaflet-bar a{background:var(--panel)!important;color:var(--ink)!important;border-bottom:1px solid var(--line)!important;width:34px!important;height:34px!important;line-height:34px!important}
 .leaflet-control-attribution{background:color-mix(in srgb,var(--panel) 80%,transparent)!important;color:var(--mute)!important;border-radius:8px 0 0 0;font-size:10px!important}
@@ -241,9 +244,7 @@ function drawMap(items){
  try{
   $('lmap').style.display='block';$('svg').style.display='none';
   if(!LM){LM=L.map('lmap',{scrollWheelZoom:false});LM.attributionControl.setPrefix(false);
-   const mq=window.matchMedia('(prefers-color-scheme: dark)'),tu=()=>'https://{s}.basemaps.cartocdn.com/'+(mq.matches?'dark_all':'rastertiles/voyager')+'/{z}/{x}/{y}{r}.png';
-   TLR=L.tileLayer(tu(),{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap, © CARTO'}).addTo(LM);LG=L.layerGroup().addTo(LM);
-   if(mq.addEventListener)mq.addEventListener('change',()=>TLR.setUrl(tu()));
+   TLR=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(LM);LG=L.layerGroup().addTo(LM);
    LEG=L.control({position:'topleft'});LEG.onAdd=()=>L.DomUtil.create('div','mlg');LEG.addTo(LM)}
   {const x0=X(),c=LEG.getContainer();if(c)c.innerHTML='<span><i style="background:var(--acc)"></i>'+x0.free2+'</span><span><i style="background:var(--dim)"></i>'+x0.busy2+'</span><span><i style="background:var(--gold)"></i>'+(lang==='en'?'Selected':'Выбрано')+'</span>'}
   LM.invalidateSize();LG.clearLayers();const pts=[],x=X();
