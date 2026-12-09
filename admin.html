@@ -55,6 +55,13 @@ h2{font-size:16px;margin:18px 0 8px}
 .tl td.c.b{background:color-mix(in srgb,var(--busy) 55%,transparent)}
 .tl td.c.t{outline:2px solid var(--gold)}
 .lg{display:flex;gap:14px;margin-top:8px;font-size:12px;color:var(--mute)}.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:10px}
+.ph div{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.ph img{display:block;width:100%;height:92px;object-fit:cover}
+.ph .bar{display:flex;justify-content:space-between;padding:4px}
+.ph .bar button{padding:3px 8px;font-size:13px;background:none;border:1px solid var(--line);color:var(--ink)}
+.ph .bar button.x{color:var(--busy)}
+.ph .cv{position:absolute;left:6px;top:6px;background:var(--gold);color:#241a05;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px}
 </style>
 </head>
 <body>
@@ -95,7 +102,7 @@ const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').rep
 let D=null,sel=null,dirty=false,MSG='';
 D={phone:'998944723333',apts:[]};
 const AM=[['wifi','Wi-Fi'],['ac','Кондиционер'],['kitchen','Кухня'],['washer','Стиральная машина'],['parking','Парковка']];
-function norm(){D.apts.forEach(a=>{a.am=a.am||AM.map(x=>x[0]);a.cin=a.cin||'14:00';a.cout=a.cout||'12:00';a.en=a.en||{}})}
+function norm(){D.apts.forEach(a=>{a.photos=a.photos||[];a.am=a.am||AM.map(x=>x[0]);a.cin=a.cin||'14:00';a.cout=a.cout||'12:00';a.en=a.en||{}})}
 norm();
 sel=D.apts.length?D.apts[0].id:null;
 const iso=d=>d.toISOString().slice(0,10);
@@ -160,12 +167,25 @@ function edit(){
    <label>Выезд до<input value="${esc(a.cout)}" oninput="set('cout',this.value)"></label>
   </div>
   <h2>Описание</h2><textarea oninput="set('desc',this.value)">${esc(a.desc)}</textarea>
+  <h2>Фотографии</h2>
+  <div class="ph">${a.photos.map((p,i)=>`<div><img alt="" src="${esc(PEND[p]?PEND[p].url:'/'+p)}">${i===0?'<span class="cv">Обложка</span>':''}<div class="bar"><span><button title="Влево" onclick="phMove(${i},-1)">‹</button><button title="Вправо" onclick="phMove(${i},1)">›</button></span><span>${i>0?`<button title="Сделать обложкой" onclick="phCover(${i})">★</button>`:''}<button class="x" title="Удалить" onclick="phDel(${i})">✕</button></span></div></div>`).join('')||'<p style="color:var(--mute)">Фото нет.</p>'}</div>
+  <label style="max-width:360px">Добавить фото (JPG, PNG)<input type="file" accept="image/*" multiple onchange="phAdd(this.files);this.value=''"></label>
+  <div class="small" id="phmsg"></div>
   <h2>Удобства</h2><div class="grid">${AM.map(([k,n])=>`<label style="flex-direction:row;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" style="width:auto" ${a.am.includes(k)?'checked':''} onchange="tg('${k}',this.checked)">${n}</label>`).join('')}</div>
   <h2>English</h2><div class="grid"><label>District<input value="${esc(a.en.district)}" oninput="seten('district',this.value)"></label><label>Rooms<input value="${esc(a.en.rooms)}" oninput="seten('rooms',this.value)"></label></div><label style="margin-top:10px">Description<textarea oninput="seten('desc',this.value)">${esc(a.en.desc)}</textarea></label>
   <h2>Занятые даты</h2>${rows||'<p style="color:var(--mute)">Броней нет, квартира свободна.</p>'}
   <div class="tools"><button onclick="addBk()">+ Добавить бронь</button><button class="ghost" onclick="clean()">Удалить прошедшие брони</button></div>
   <h2>Как это увидят гости</h2><div class="cals">${cal(a,0)}${cal(a,1)}${cal(a,2)}</div>
   <div class="tools"><button class="ghost" onclick="del()">Удалить эту квартиру</button></div>`}
+const PEND={};let ORIG=new Set();
+const allPhotos=()=>new Set(D.apts.flatMap(a=>a.photos||[]));
+function phMove(i,d){const L=cur().photos,j=i+d;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];save();edit()}
+function phCover(i){const L=cur().photos;L.unshift(L.splice(i,1)[0]);save();edit()}
+function phDel(i){const L=cur().photos,p=L.splice(i,1)[0];if(PEND[p]&&!allPhotos().has(p))delete PEND[p];save();edit()}
+function shrink(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const m=1400,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',0.82);URL.revokeObjectURL(u);ok({url,b64:url.split(',')[1]})};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('bad'))};im.src=u})}
+async function phAdd(files){const a=cur(),msg=$('phmsg');let bad=0,n=0;
+  for(const f of files){try{const r=await shrink(f),p='photos/'+a.id+'/'+Date.now().toString(36)+(n++)+'.jpg';PEND[p]=r;a.photos.push(p)}catch(e){bad++}}
+  save();edit();const m=$('phmsg');if(m)m.textContent=bad?bad+' фото не открылось. Если это HEIC с iPhone, сохраните как JPG и загрузите снова.':'';}
 function seten(k,v){cur().en[k]=v;save()}
 function tg(k,on){const a=cur();a.am=a.am.filter(z=>z!==k);if(on)a.am.push(k);a.am=AM.map(z=>z[0]).filter(z=>a.am.includes(z));save()}
 function clean(){const t=iso(new Date());cur().booked=cur().booked.filter(r=>r[1]>=t);save();edit()}
@@ -189,7 +209,7 @@ async function load(t){
   const j=await r.json();SHA=j.sha;
   const txt=b64d(j.content).replace(/^\s*window\.SITE_DATA\s*=\s*/,'').replace(/;\s*$/,'');
   const x=JSON.parse(txt);if(!x.apts)throw new Error('Файл data.js повреждён.');
-  D=x;norm();sel=D.apts.length?D.apts[0].id:null;dirty=false;MSG='Данные загружены с сайта.';$('bot').value=D.bot||'';banner();list();edit();
+  D=x;norm();ORIG=allPhotos();for(const k in PEND)delete PEND[k];sel=D.apts.length?D.apts[0].id:null;dirty=false;MSG='Данные загружены с сайта.';$('bot').value=D.bot||'';banner();list();edit();
 }
 async function enter(t){
   $('lerr').textContent='';$('lgo').disabled=true;$('lgo').textContent='Проверяю...';
@@ -204,12 +224,22 @@ $('out').onclick=()=>{try{localStorage.removeItem(TK)}catch(e){}location.reload(
 $('pub').onclick=async()=>{
   const t=gtok();if(!t){$('login').hidden=false;return}
   const b=$('pub');b.disabled=true;b.textContent='Публикую...';
+  const G='https://api.github.com/repos/'+REPO+'/git/';
+  const call=async(path,method,body)=>{const r=await fetch(G+path,{method,headers:Object.assign({'Content-Type':'application/json'},hdr(t)),body:body?JSON.stringify(body):undefined});
+    if(r.status===401||r.status===403||r.status===404)throw new Error('Нет прав на запись (код '+r.status+'). В ключе GitHub для Contents нужно право Read and write и выбран репозиторий '+REPO.split('/')[1]+'.');
+    if(r.status===422||r.status===409)throw new Error('Данные на сайте изменились. Обновите страницу, войдите снова и повторите.');
+    if(!r.ok)throw new Error('Не удалось сохранить (код '+r.status+').');return r.json()};
   try{
-    const body={message:'Админка: обновление данных '+new Date().toISOString().slice(0,16).replace('T',' '),content:b64e('window.SITE_DATA='+JSON.stringify(D,null,1)+';\n'),sha:SHA,branch:BR};
-    const r=await fetch(API,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},hdr(t)),body:JSON.stringify(body)});
-    if(r.status===409||r.status===422)throw new Error('Данные на сайте изменились. Обновите страницу и повторите.');
-    if(!r.ok)throw new Error('Не удалось сохранить (код '+r.status+').');
-    const j=await r.json();SHA=j.content.sha;dirty=false;MSG='Опубликовано. Сайт обновится через 1-2 минуты.';banner();
+    const now=allPhotos();
+    const ref=await call('ref/heads/'+BR,'GET');const parent=ref.object.sha;
+    const cm=await call('commits/'+parent,'GET');
+    const tree=[{path:'data.js',mode:'100644',type:'blob',content:'window.SITE_DATA='+JSON.stringify(D,null,1)+';\n'}];
+    for(const p of now){if(PEND[p]){const bl=await call('blobs','POST',{content:PEND[p].b64,encoding:'base64'});tree.push({path:p,mode:'100644',type:'blob',sha:bl.sha})}}
+    for(const p of ORIG){if(!now.has(p))tree.push({path:p,mode:'100644',type:'blob',sha:null})}
+    const tr=await call('trees','POST',{base_tree:cm.tree.sha,tree});
+    const c=await call('commits','POST',{message:'Админка: обновление данных '+new Date().toISOString().slice(0,16).replace('T',' '),tree:tr.sha,parents:[parent]});
+    await call('refs/heads/'+BR,'PATCH',{sha:c.sha});
+    ORIG=now;for(const k in PEND)delete PEND[k];dirty=false;MSG='Опубликовано. Сайт обновится через 1-2 минуты.';banner();edit();
   }catch(e){alert(e.message||e)}
   b.disabled=false;b.textContent='Опубликовать на сайт';
 };

@@ -27,7 +27,15 @@ window.SITE_DATA={
     "district": "Labzak",
     "rooms": "1 bedroom + sofa bed",
     "desc": "Labzak area, next to the Embassy of Kazakhstan, a 5-minute walk to Tashkent City. One bedroom plus a sofa bed, comfortable for up to three guests."
-   }
+   },
+   "photos": [
+    "photos/1/1.jpg",
+    "photos/1/2.jpg",
+    "photos/1/3.jpg",
+    "photos/1/4.jpg",
+    "photos/1/5.jpg",
+    "photos/1/6.jpg"
+   ]
   },
   {
    "id": 9,
@@ -55,7 +63,10 @@ window.SITE_DATA={
     "district": "Center",
     "rooms": "1 room, private bathroom",
     "desc": "Easy access to popular shops and restaurants from this charming place to stay. The price is for two guests. One room with a private bathroom."
-   }
+   },
+   "photos": [
+    "photos/9/1.jpg"
+   ]
   },
   {
    "id": 6,
@@ -83,7 +94,22 @@ window.SITE_DATA={
     "district": "Chorraha",
     "rooms": "3 bedrooms, entire house",
     "desc": "A charming private house in the heart of Samarkand, just steps away from the magnificent Bibi-Khanym Mosque and the historic Silk Road. Registan Square, Siab Bazaar and other major attractions are easy to reach on foot."
-   }
+   },
+   "photos": [
+    "photos/6/1.jpg",
+    "photos/6/2.jpg",
+    "photos/6/3.jpg",
+    "photos/6/4.jpg",
+    "photos/6/5.jpg",
+    "photos/6/6.jpg",
+    "photos/6/7.jpg",
+    "photos/6/8.jpg",
+    "photos/6/9.jpg",
+    "photos/6/10.jpg",
+    "photos/6/11.jpg",
+    "photos/6/12.jpg",
+    "photos/6/13.jpg"
+   ]
   },
   {
    "id": 7,
@@ -111,7 +137,11 @@ window.SITE_DATA={
     "district": "Center",
     "rooms": "2 bedrooms",
     "desc": "Relax with the whole family at this peaceful place to stay."
-   }
+   },
+   "photos": [
+    "photos/7/1.jpg",
+    "photos/7/2.jpg"
+   ]
   },
   {
    "id": 8,
@@ -125,13 +155,7 @@ window.SITE_DATA={
    "x": 225,
    "y": 318,
    "desc": "Уютная современная квартира в удобном районе Самарканда, отличный выбор для пар, семей и путешественников. Рядом главные достопримечательности, рестораны, кафе, магазины и общественный транспорт. Удобная кровать и свежое бельё, полностью оборудованная кухня, быстрый Wi-Fi, кондиционер, чистая современная ванная, стиральная машина, удобная гостиная. Самостоятельное заселение.",
-   "booked": [
-    [
-     "",
-     "",
-     ""
-    ]
-   ],
+   "booked": [],
    "am": [
     "wifi",
     "ac",
@@ -145,31 +169,17 @@ window.SITE_DATA={
     "district": "Center",
     "rooms": "2 bedrooms",
     "desc": "A cozy, modern apartment in Samarkand in a convenient area, a great choice for couples, families and travelers exploring this historic city. Easy access to the main attractions, restaurants, cafés, shops and public transport. Comfortable bed and fresh linens, fully equipped kitchen, fast Wi-Fi, air conditioning, clean modern bathroom, washing machine, comfortable living area. Self check-in."
-   }
-  },
-  {
-   "id": 10,
-   "city": "Ташкент",
-   "name": "Yunusobad two bedroom appartment",
-   "district": "Yunusobad",
-   "price": 40,
-   "cur": "USD",
-   "guests": 4,
-   "rooms": "2",
-   "x": 300,
-   "y": 220,
-   "desc": "",
-   "booked": [],
-   "am": [
-    "wifi",
-    "ac",
-    "kitchen",
-    "washer",
-    "parking"
-   ],
-   "cin": "14:00",
-   "cout": "12:00",
-   "en": {}
+   },
+   "photos": [
+    "photos/8/1.jpg",
+    "photos/8/2.jpg",
+    "photos/8/3.jpg",
+    "photos/8/4.jpg",
+    "photos/8/5.jpg",
+    "photos/8/6.jpg",
+    "photos/8/7.jpg",
+    "photos/8/8.jpg"
+   ]
   }
  ],
  "bot": ""
